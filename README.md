@@ -15,21 +15,21 @@ In vars folder there are two function which are follow these stages to build, pu
 
 ### buildandPushDockerImage.groovy:
 
-```
-#!usr/bin/env groovy
-def call(String dockerHubCredentialsID, String imageName) {
+```groovy
+@Library('shared_library') _
 
-	// Log in to DockerHub 
-	withCredentials([usernamePassword(credentialsId: "${dockerHubCredentialsID}", usernameVariable: 'USERNAME', passwordVariable: 'PASSWORD')]) {
-		sh 'docker login -u ${USERNAME} -p ${PASSWORD}'
-        }
-        
-        // Build and push Docker image
-        echo "Building and Pushing Docker image..."
-        sh "docker build -t ${imageName}:${BUILD_NUMBER} ."
-        sh "docker push ${imageName}:${BUILD_NUMBER}"	 
+node {
+    checkout scm
+    buildandPushDockerImage('DockerHub', 'your-dockerhub-user/your-image')
 }
 ```
+
+Configure this repository as `shared_library` under Jenkins Pipeline Libraries.
+Run the step on an agent with a Docker CLI, access to the Docker daemon, and a
+`Dockerfile` in the checked-out workspace. Set up a Jenkins Username with password
+credential with the ID `DockerHub` and store a Docker Hub token with write access
+to the image repository as the password. The step tags the image with the Jenkins
+build number and sends the token to `docker login` through standard input.
 
 ### deployOnKubernetes.groovy:
 
