@@ -1,13 +1,18 @@
-#!usr/bin/env groovy
 def call(String dockerHubCredentialsID, String imageName) {
+    withCredentials([usernamePassword(
+        credentialsId: dockerHubCredentialsID,
+        usernameVariable: 'DOCKERHUB_USERNAME',
+        passwordVariable: 'DOCKERHUB_PASSWORD'
+    )]) {
+        sh '''
+            set +x
+            printf '%s\\n' "$DOCKERHUB_PASSWORD" | docker login --username "$DOCKERHUB_USERNAME" --password-stdin
+        '''
+    }
 
-	// Log in to DockerHub 
-	withCredentials([usernamePassword(credentialsId: "${dockerHubCredentialsID}", usernameVariable: 'USERNAME', passwordVariable: 'PASSWORD')]) {
-		sh 'docker login -u ${USERNAME} -p ${PASSWORD}'
-        }
-        
-        // Build and push Docker image
-        echo "Building and Pushing Docker image..."
-        sh "docker build -t ${imageName}:${BUILD_NUMBER} ."
-        sh "docker push ${imageName}:${BUILD_NUMBER}"	 
+    echo 'Building and pushing Docker image...'
+    withEnv(["JENKINS_DOCKER_IMAGE=${imageName}:${env.BUILD_NUMBER}"]) {
+        sh 'docker build -t "$JENKINS_DOCKER_IMAGE" .'
+        sh 'docker push "$JENKINS_DOCKER_IMAGE"'
+    }
 }
